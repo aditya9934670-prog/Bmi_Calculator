@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMI Doctor Report</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f2f2;
+    padding: 20px;
+}
+.card {
+    max-width: 420px;
+    margin: auto;
+    background: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+h2, h3 {
+    text-align: center;
+}
+input, button {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+}
+button {
+    background: #00adb5;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.report {
+    margin-top: 15px;
+    padding: 10px;
+    border: 1px dashed #aaa;
+}
+.history {
+    font-size: 14px;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+<h2>🩺 BMI Doctor Report</h2>
+
+<input type="number" id="weight" placeholder="Weight (kg)">
+<input type="number" id="height" placeholder="Height (cm)">
+
+<button onclick="generateReport()">Generate Report</button>
+<button onclick="downloadPDF()">📄 Download PDF</button>
+
+<div class="report" id="report"></div>
+
+<h3>📊 BMI History</h3>
+<div class="history" id="history"></div>
+</div>
+
+<script>
+let lastPrescription = "";
+
+function generateReport() {
+    let weight = document.getElementById("weight").value;
+    let height = document.getElementById("height").value;
+
+    if (!weight || !height) {
+        alert("Enter weight & height");
+        return;
+    }
+
+    height = height / 100;
+    let bmi = (weight / (height * height)).toFixed(2);
+
+    let status = "", advice = "";
+
+    if (bmi < 18.5) {
+        status = "Underweight";
+        advice = "Increase calorie intake. Eat protein-rich foods like eggs, milk, paneer, pulses, nuts. Focus on muscle-building exercises.";
+    } else if (bmi < 24.9) {
+        status = "Normal";
+        advice = "You are healthy. Maintain your current balanced diet and regular physical activity.";
+    } else if (bmi < 29.9) {
+        status = "Overweight";
+        advice = "Reduce oily foods. Eat lean protein, vegetables, fruits. Daily cardio exercise recommended.";
+    } else {
+        status = "Obese";
+        advice = "Strict diet control. High protein, low carbs. Avoid sugar & fast food. Consult dietitian.";
+    }
+
+    let date = new Date().toLocaleString();
+
+    let reportHTML = `
+    <b>Date:</b> ${date}<br>
+    <b>Weight:</b> ${weight} kg<br>
+    <b>Height:</b> ${(height*100)} cm<br>
+    <b>BMI:</b> ${bmi}<br>
+    <b>Status:</b> ${status}<br><br>
+    <b>Doctor's Prescription:</b><br>
+    ${advice}
+    `;
+
+    document.getElementById("report").innerHTML = reportHTML;
+
+    lastPrescription = `Your BMI is ${bmi}. Status is ${status}. ${advice}`;
+
+    saveHistory(bmi, status, date);
+    speakPrescription(lastPrescription);
+}
+
+function speakPrescription(text) {
+    let speech = new SpeechSynthesisUtterance(text);
+    speech.rate = 1;
+    speech.pitch = 1;
+    window.speechSynthesis.speak(speech);
+}
+
+/* BMI HISTORY */
+function saveHistory(bmi, status, date) {
+    let history = JSON.parse(localStorage.getItem("bmiHistory")) || [];
+    history.push({ bmi, status, date });
+    localStorage.setItem("bmiHistory", JSON.stringify(history));
+    showHistory();
+}
+
+function showHistory() {
+    let history = JSON.parse(localStorage.getItem("bmiHistory")) || [];
+    let html = "";
+    history.slice(-5).reverse().forEach(h => {
+        html += `${h.date} → BMI: ${h.bmi} (${h.status})<br>`;
+    });
+    document.getElementById("history").innerHTML = html;
+}
+showHistory();
+
+/* PDF DOWNLOAD */
+function downloadPDF() {
+    if (!lastPrescription) {
+        alert("Generate report first");
+        return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    doc.text("BMI Doctor Prescription", 20, 20);
+    doc.text(lastPrescription, 20, 40, { maxWidth: 170 });
+
+    doc.save("BMI_Prescription.pdf");
+}
+</script>
+
+</body>
+</html>
